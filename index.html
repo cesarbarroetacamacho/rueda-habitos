@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Hábitos — Planificación mensual</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hábitos">
+<style>
+  :root{
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI",Inter,sans-serif;
+    --rounded:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+    --ease:cubic-bezier(.22,.9,.24,1);
+    --spring:cubic-bezier(.34,1.45,.4,1);
+  }
+  html[data-theme="light"]{
+    --bg:#f5f5f7; --ink:#1d1d1f; --ink2:#6e6e73; --ink3:#aeaeb2;
+    --card:rgba(255,255,255,.62); --card-solid:#ffffff;
+    --hairline:rgba(0,0,0,.08); --hairline2:rgba(255,255,255,.65);
+    --empty:#e8e8ed; --miss:rgba(255,69,58,.30); --miss-line:rgba(255,69,58,.55);
+    --accent:#0a84ff; --shadow:0 18px 50px rgba(0,0,0,.10),0 2px 8px rgba(0,0,0,.05);
+    --glare-blend:overlay; --blob-op:.55;
+  }
+  html[data-theme="dark"]{
+    --bg:#000; --ink:#f5f5f7; --ink2:#98989d; --ink3:#636366;
+    --card:rgba(28,28,30,.58); --card-solid:#1c1c1e;
+    --hairline:rgba(255,255,255,.10); --hairline2:rgba(255,255,255,.06);
+    --empty:#2c2c2e; --miss:rgba(255,69,58,.38); --miss-line:rgba(255,69,58,.7);
+    --accent:#0a84ff; --shadow:0 22px 60px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);
+    --glare-blend:soft-light; --blob-op:.4;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--font); background:var(--bg); color:var(--ink);
+    min-height:100dvh; overflow-x:hidden;
+    transition:background .4s var(--ease), color .4s var(--ease);
+  }
+  /* ---------- fondo ambiental ---------- */
+  .bg{position:fixed; inset:-20%; z-index:0; pointer-events:none; filter:blur(70px); opacity:var(--blob-op)}
+  .blob{position:absolute; border-radius:50%}
+  .b1{width:44vmax;height:44vmax; left:-10vmax; top:-8vmax; background:radial-gradient(circle,#7dc4ff,transparent 65%); animation:drift1 26s ease-in-out infinite alternate}
+  .b2{width:38vmax;height:38vmax; right:-12vmax; top:22vmax; background:radial-gradient(circle,#c8a6ff,transparent 65%); animation:drift2 32s ease-in-out infinite alternate}
+  .b3{width:34vmax;height:34vmax; left:18vmax; bottom:-14vmax; background:radial-gradient(circle,#8ef2c0,transparent 65%); animation:drift3 29s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate(6vmax,4vmax) scale(1.08)}}
+  @keyframes drift2{to{transform:translate(-5vmax,6vmax) scale(.94)}}
+  @keyframes drift3{to{transform:translate(4vmax,-5vmax) scale(1.06)}}
+
+  main{position:relative; z-index:1; max-width:600px; margin:0 auto; padding:max(18px,env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+
+  /* ---------- header ---------- */
+  .topbar{display:flex; align-items:flex-end; justify-content:space-between; padding:6px 4px 14px}
+  h1{font-size:34px; font-weight:800; letter-spacing:-.03em; margin:0; line-height:1.05}
+  .subtitle{display:block; font-size:14px; font-weight:500; color:var(--ink2); letter-spacing:0; margin-top:3px}
+  .icon-btn{
+    width:40px;height:40px; border-radius:50%; border:1px solid var(--hairline);
+    background:var(--card); backdrop-filter:blur(20px) saturate(1.5); -webkit-backdrop-filter:blur(20px) saturate(1.5);
+    display:grid; place-items:center; cursor:pointer; color:var(--ink);
+    transition:transform .3s var(--spring), background .3s;
+  }
+  .icon-btn:active{transform:scale(.88)}
+  .icon-btn svg{width:19px;height:19px}
+
+  .glass{
+    background:var(--card); border:1px solid var(--hairline);
+    box-shadow:inset 0 1px 0 var(--hairline2), var(--shadow);
+    backdrop-filter:blur(26px) saturate(1.6); -webkit-backdrop-filter:blur(26px) saturate(1.6);
+    border-radius:24px;
+  }
+
+  /* ---------- navegación de mes ---------- */
+  .month-nav{display:flex; align-items:center; justify-content:space-between; padding:8px 10px; margin-bottom:14px}
+  .month-label{font-family:var(--rounded); font-size:17px; font-weight:700; letter-spacing:-.01em; text-transform:capitalize}
+  .chev{width:38px;height:38px;border:none;border-radius:12px;background:transparent;color:var(--accent);display:grid;place-items:center;cursor:pointer;transition:transform .25s var(--spring),background .2s}
+  .chev:active{transform:scale(.82)}
+  .chev svg{width:20px;height:20px}
+
+  /* ---------- chips de estadísticas ---------- */
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px}
+  .chip{padding:12px 8px 11px; text-align:center; border-radius:20px}
+  .chip b{display:block; font-family:var(--rounded); font-size:21px; font-weight:800; letter-spacing:-.02em}
+  .chip span{font-size:11.5px; font-weight:600; color:var(--ink2)}
+
+  /* ---------- escena 3D ---------- */
+  .scene{perspective:1200px; margin-bottom:8px}
+  .card3d{
+    position:relative; padding:22px 16px 18px; transform-style:preserve-3d;
+    transition:transform .6s var(--ease), box-shadow .5s;
+    will-change:transform;
+  }
+  .card3d.tilting{transition:box-shadow .5s}
+  .wheel-wrap{position:relative; transform:translateZ(34px); transform-style:preserve-3d}
+  #wheel{display:block; width:100%; height:auto; filter:drop-shadow(0 14px 22px rgba(0,0,0,.14))}
+  html[data-theme="dark"] #wheel{filter:drop-shadow(0 16px 26px rgba(0,0,0,.6))}
+  .glare{
+    position:absolute; inset:0; border-radius:inherit; pointer-events:none; transform:translateZ(70px);
+    background:radial-gradient(360px circle at var(--gx,50%) var(--gy,18%), rgba(255,255,255,.34), transparent 62%);
+    mix-blend-mode:var(--glare-blend); opacity:0; transition:opacity .4s;
+  }
+  .card3d.tilting .glare{opacity:1}
+  @media (pointer:coarse){
+    .card3d{animation:floaty 9s ease-in-out infinite alternate}
+    @keyframes floaty{
+      0%{transform:rotateX(4deg) rotateY(-4deg)}
+      50%{transform:rotateX(-3deg) rotateY(3deg)}
+      100%{transform:rotateX(3.5deg) rotateY(-2deg)}
+    }
+  }
+  .center-label{
+    position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
+    transform:translateZ(46px);
+  }
+  .center-inner{text-align:center; transform:translateY(2px)}
+  .center-inner b{font-family:var(--rounded); font-size:clamp(30px,9vw,42px); font-weight:800; letter-spacing:-.03em; display:block; line-height:1}
+  .center-inner span{font-size:12px; font-weight:600; color:var(--ink2); text-transform:capitalize}
+
+  /* segmentos */
+  path.seg{cursor:pointer; transition:fill .28s var(--ease), opacity .28s; stroke:var(--bg); stroke-width:0}
+  path.seg.s0{fill:var(--empty)}
+  path.seg.s1{fill:var(--c)}
+  path.seg.s2{fill:var(--miss); stroke:var(--miss-line); stroke-width:1}
+  path.seg.pop{animation:pop .38s var(--spring); transform-box:fill-box; transform-origin:center}
+  @keyframes pop{45%{transform:scale(1.16)}}
+  text.dnum{font-family:var(--rounded); font-size:11.5px; font-weight:700; fill:var(--ink3)}
+  text.dnum.today{fill:var(--accent)}
+  .today-dot{fill:var(--accent)}
+  g.pulse{transform-box:fill-box; transform-origin:center; animation:pulse .8s var(--ease) forwards}
+  g.pulse circle{fill:none; stroke-width:2.5}
+  @keyframes pulse{from{transform:scale(.4); opacity:.95} to{transform:scale(2.6); opacity:0}}
+
+  /* ---------- leyenda ---------- */
+  .legend{display:flex; gap:14px; justify-content:center; align-items:center; margin:12px 0 18px; font-size:12.5px; font-weight:600; color:var(--ink2); flex-wrap:wrap}
+  .legend i{width:11px;height:11px;border-radius:4px;display:inline-block;vertical-align:-1px;margin-right:5px}
+  .l-done{background:#30d158}.l-miss{background:var(--miss);border:1px solid var(--miss-line)}.l-empty{background:var(--empty);border:1px solid var(--hairline)}
+
+  /* ---------- lista de hábitos ---------- */
+  .panel{padding:16px 16px 8px; margin-bottom:16px}
+  .panel-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px}
+  .panel-head h2{font-size:19px; font-weight:800; letter-spacing:-.02em; margin:0}
+  .text-btn{border:none; background:none; color:var(--accent); font-family:var(--font); font-size:15px; font-weight:600; cursor:pointer; padding:6px 4px; transition:opacity .2s}
+  .text-btn:active{opacity:.5}
+  .hrow{display:flex; align-items:center; gap:12px; padding:11px 2px; border-bottom:1px solid var(--hairline)}
+  .hrow:last-child{border-bottom:none}
+  .dot{width:13px;height:13px;border-radius:50%;flex:none;box-shadow:0 0 0 3.5px color-mix(in srgb,var(--dc) 22%, transparent);background:var(--dc)}
+  .hname{font-size:15.5px; font-weight:600; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .hmeta{display:flex; gap:8px; align-items:center; flex:none}
+  .badge{font-family:var(--rounded); font-size:12.5px; font-weight:700; color:var(--ink2); background:color-mix(in srgb,var(--ink) 7%, transparent); border-radius:999px; padding:3px 9px}
+  .badge.fire{color:#ff9f0a; background:rgba(255,159,10,.14)}
+  .hinput{flex:1; min-width:0; font-family:var(--font); font-size:15.5px; font-weight:600; color:var(--ink); background:color-mix(in srgb,var(--ink) 6%, transparent); border:1px solid var(--hairline); border-radius:12px; padding:9px 12px; outline:none}
+  .hinput:focus{border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%, transparent)}
+  .del-btn{width:26px;height:26px;flex:none;border:none;border-radius:50%;background:#ff453a;color:#fff;font-size:17px;font-weight:800;line-height:1;display:grid;place-items:center;cursor:pointer;transition:transform .25s var(--spring)}
+  .del-btn:active{transform:scale(.8)}
+  .add-row{display:flex; gap:10px; padding:12px 2px 14px}
+  .add-btn{flex:none; border:none; border-radius:12px; background:var(--accent); color:#fff; font-family:var(--font); font-size:14.5px; font-weight:700; padding:0 16px; cursor:pointer; transition:transform .25s var(--spring), opacity .2s}
+  .add-btn:active{transform:scale(.93)}
+  .add-btn:disabled{opacity:.4; cursor:default}
+  .hint{font-size:12px; color:var(--ink3); padding:0 2px 12px; margin:0}
+
+  /* ---------- notas ---------- */
+  .notes-area{width:100%; min-height:96px; resize:vertical; border:none; outline:none; background:transparent; color:var(--ink); font-family:var(--font); font-size:15px; line-height:1.5; padding:2px}
+  .notes-area::placeholder{color:var(--ink3)}
+
+  footer{text-align:center; font-size:12px; color:var(--ink3); padding-top:6px}
+  footer .savedot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#30d158;margin-right:6px;opacity:0;transition:opacity .3s}
+  footer .savedot.on{opacity:1}
+
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translate(-50%,20px);
+    background:var(--card-solid); color:var(--ink); border:1px solid var(--hairline);
+    box-shadow:var(--shadow); border-radius:999px; padding:11px 20px; font-size:14px; font-weight:600;
+    opacity:0; pointer-events:none; transition:opacity .35s var(--ease), transform .35s var(--spring); z-index:50;
+    max-width:86vw; text-align:center;
+  }
+  #toast.show{opacity:1; transform:translate(-50%,0)}
+
+  @media (prefers-reduced-motion:reduce){
+    .blob,.card3d{animation:none !important}
+    *{transition-duration:.01ms !important; animation-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<main>
+  <header class="topbar">
+    <h1>Hábitos<span class="subtitle">Planificación mensual</span></h1>
+    <button class="icon-btn" id="themeBtn" aria-label="Cambiar apariencia">
+      <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></svg>
+    </button>
+  </header>
+
+  <nav class="month-nav glass" aria-label="Mes">
+    <button class="chev" id="prevM" aria-label="Mes anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="month-label" id="monthLabel">—</div>
+    <button class="chev" id="nextM" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </nav>
+
+  <section class="stats" aria-label="Resumen">
+    <div class="chip glass"><b id="stToday">0/0</b><span>Hoy</span></div>
+    <div class="chip glass"><b id="stStreak">0</b><span>Mejor racha</span></div>
+    <div class="chip glass"><b id="stDone">0</b><span>Completados</span></div>
+  </section>
+
+  <section class="scene" id="scene" aria-label="Rueda de hábitos">
+    <div class="card3d glass" id="card3d">
+      <div class="wheel-wrap">
+        <svg id="wheel" viewBox="0 0 480 480" role="img" aria-label="Rueda mensual de hábitos"></svg>
+        <div class="center-label"><div class="center-inner"><b id="pctLabel">0%</b><span id="pctMonth">mes</span></div></div>
+      </div>
+      <div class="glare" id="glare"></div>
+    </div>
+  </section>
+
+  <div class="legend">
+    <span><i class="l-done"></i>Hecho</span>
+    <span><i class="l-miss"></i>Fallado</span>
+    <span><i class="l-empty"></i>Pendiente</span>
+    <span style="opacity:.75">· Toca un segmento para marcar</span>
+  </div>
+
+  <section class="panel glass">
+    <div class="panel-head">
+      <h2>Mis hábitos</h2>
+      <button class="text-btn" id="editBtn">Editar</button>
+    </div>
+    <div id="habitList"></div>
+    <div id="addWrap" hidden>
+      <div class="add-row">
+        <input class="hinput" id="newHabit" maxlength="34" placeholder="Nuevo hábito…">
+        <button class="add-btn" id="addBtn">Añadir</button>
+      </div>
+      <p class="hint">Cada hábito es un anillo de la rueda · máximo 8</p>
+    </div>
+  </section>
+
+  <section class="panel glass">
+    <div class="panel-head"><h2>Observaciones</h2></div>
+    <textarea class="notes-area" id="notes" placeholder="Notas del mes: qué funcionó, qué ajustar…"></textarea>
+  </section>
+
+  <footer><span class="savedot" id="saveDot"></span>Se guarda automáticamente en este dispositivo</footer>
+</main>
+
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = (s)=>document.querySelector(s);
+  const KEY = "rueda-habitos:v1";
+  const PALETTE = ["#30d158","#0a84ff","#ff9f0a","#bf5af2","#64d2ff","#ffd60a","#66d4cf","#5e5ce6"];
+  const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  const DEFAULT_HABITS = ["No fumar","Beber agua","Comer 5 frutas","Leer 10 páginas","No comer azúcar","Levantarme 5:30","Dormir 8 h","Correr 2 h"]
+    .map((name,i)=>({name, color:PALETTE[i%PALETTE.length]}));
+
+  const today = new Date();
+  let viewY = today.getFullYear(), viewM = today.getMonth();
+  let state = { theme:null, habits:DEFAULT_HABITS, months:{} };
+  let editMode = false;
+  // window.storage (entorno Claude) → localStorage (navegador/teléfono) → memoria
+  const store = (()=>{
+    if(window.storage) return window.storage;
+    try{
+      localStorage.setItem("__rh_test","1"); localStorage.removeItem("__rh_test");
+      return {
+        async get(k){ const v = localStorage.getItem(k); return v==null ? null : {value:v}; },
+        async set(k,v){ localStorage.setItem(k,v); }
+      };
+    }catch(e){ return null; }
+  })();
+
+  /* ---------- utilidades ---------- */
+  const mk = (y,m)=> y+"-"+String(m+1).padStart(2,"0");
+  const dim = (y,m)=> new Date(y,m+1,0).getDate();
+  const monthData = ()=>{
+    const k = mk(viewY,viewM);
+    if(!state.months[k]) state.months[k] = {marks:{}, notes:""};
+    return state.months[k];
+  };
+  const isCurrentMonth = ()=> viewY===today.getFullYear() && viewM===today.getMonth();
+  const vibrate = (ms)=>{ try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} };
+
+  let saveT=null;
+  function scheduleSave(){
+    clearTimeout(saveT);
+    saveT = setTimeout(async ()=>{
+      if(!store) return;
+      try{
+        await store.set(KEY, JSON.stringify(state));
+        const d = $("#saveDot"); d.classList.add("on");
+        setTimeout(()=>d.classList.remove("on"), 1200);
+      }catch(e){ /* modo temporal */ }
+    }, 350);
+  }
+
+  async function load(){
+    if(store){
+      try{
+        const res = await store.get(KEY);
+        if(res && res.value){
+          const parsed = JSON.parse(res.value);
+          if(parsed && Array.isArray(parsed.habits)) state = Object.assign(state, parsed);
+        }
+      }catch(e){ /* primera vez: usar valores por defecto */ }
+    }
+    applyTheme();
+    renderAll();
+  }
+
+  /* ---------- tema ---------- */
+  function resolvedTheme(){
+    if(state.theme) return state.theme;
+    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark":"light";
+  }
+  function applyTheme(){
+    const t = resolvedTheme();
+    document.documentElement.dataset.theme = t;
+    $("#themeIcon").innerHTML = t==="dark"
+      ? '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M4.8 4.8l1.7 1.7M17.5 17.5l1.7 1.7M19.2 4.8l-1.7 1.7M6.5 17.5l-1.7 1.7"/>'
+      : '<path d="M20.3 14.6A8.4 8.4 0 0 1 9.4 3.7a8.4 8.4 0 1 0 10.9 10.9z"/>';
+  }
+  $("#themeBtn").addEventListener("click", ()=>{
+    state.theme = resolvedTheme()==="dark" ? "light":"dark";
+    applyTheme(); scheduleSave(); vibrate(8);
+  });
+
+  /* ---------- geometría de la rueda ---------- */
+  const CX=240, CY=240, R_IN=86, R_OUT=196, R_LBL=213;
+  function arcPath(r0,r1,a0,a1){
+    const P=(r,a)=>[CX+r*Math.cos(a), CY+r*Math.sin(a)];
+    const [x0,y0]=P(r1,a0),[x1,y1]=P(r1,a1),[x2,y2]=P(r0,a1),[x3,y3]=P(r0,a0);
+    const lg = (a1-a0)>Math.PI ? 1:0;
+    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r1} ${r1} 0 ${lg} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} L ${x2.toFixed(2)} ${y2.toFixed(2)} A ${r0} ${r0} 0 ${lg} 0 ${x3.toFixed(2)} ${y3.toFixed(2)} Z`;
+  }
+  function segAngles(day, days){
+    const full = 2*Math.PI/days, gap = Math.min(0.028, full*0.16);
+    const a0 = -Math.PI/2 + (day-1)*full + gap/2;
+    return [a0, a0+full-gap];
+  }
+
+  function buildWheel(){
+    const svg = $("#wheel");
+    const days = dim(viewY,viewM);
+    const n = state.habits.length;
+    const md = monthData();
+    const ringW = (R_OUT-R_IN)/Math.max(n,1);
+    let out = "";
+    for(let h=0; h<n; h++){
+      const r0 = R_IN + h*ringW + 1.6, r1 = R_IN + (h+1)*ringW - 1.6;
+      const c = state.habits[h].color;
+      for(let d=1; d<=days; d++){
+        const [a0,a1] = segAngles(d,days);
+        const s = md.marks[h+"-"+d] || 0;
+        out += `<path class="seg s${s}" style="--c:${c}" data-h="${h}" data-d="${d}" d="${arcPath(r0,r1,a0,a1)}"><title>${escapeHtml(state.habits[h].name)} · día ${d}</title></path>`;
+      }
+    }
+    for(let d=1; d<=days; d++){
+      const [a0,a1] = segAngles(d,days);
+      const am = (a0+a1)/2;
+      const x = CX + R_LBL*Math.cos(am), y = CY + R_LBL*Math.sin(am);
+      const isToday = isCurrentMonth() && d===today.getDate();
+      out += `<text class="dnum${isToday?" today":""}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${d}</text>`;
+      if(isToday){
+        const tx = CX + (R_LBL+13)*Math.cos(am), ty = CY + (R_LBL+13)*Math.sin(am);
+        out += `<circle class="today-dot" cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="2.6"></circle>`;
+      }
+    }
+    svg.innerHTML = out;
+  }
+
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+  /* interacción con segmentos */
+  $("#wheel").addEventListener("click", (e)=>{
+    const seg = e.target.closest("path.seg");
+    if(!seg) return;
+    const h = +seg.dataset.h, d = +seg.dataset.d;
+    const md = monthData();
+    const cur = md.marks[h+"-"+d] || 0;
+    const next = (cur+1)%3;
+    if(next===0) delete md.marks[h+"-"+d]; else md.marks[h+"-"+d] = next;
+    seg.classList.remove("s0","s1","s2","pop");
+    void seg.getBBox && seg.getBBox(); // reflow para reiniciar la animación
+    seg.classList.add("s"+next,"pop");
+    seg.addEventListener("animationend", ()=>seg.classList.remove("pop"), {once:true});
+    vibrate(next===1?12:8);
+    scheduleSave();
+    updateStats();
+    renderHabits();
+    if(next===1 && dayComplete(d)){ celebrate(d); }
+  });
+
+  function dayComplete(d){
+    const md = monthData();
+    return state.habits.length>0 && state.habits.every((_,h)=> md.marks[h+"-"+d]===1);
+  }
+  function celebrate(d){
+    const days = dim(viewY,viewM);
+    const [a0,a1] = segAngles(d,days);
+    const am=(a0+a1)/2;
+    const x = CX + (R_OUT-6)*Math.cos(am), y = CY + (R_OUT-6)*Math.sin(am);
+    const g = document.createElementNS("http://www.w3.org/2000/svg","g");
+    g.setAttribute("class","pulse");
+    g.innerHTML = `<circle cx="${x}" cy="${y}" r="13" stroke="#30d158"></circle>`;
+    $("#wheel").appendChild(g);
+    setTimeout(()=>g.remove(), 850);
+    vibrate([12,50,18]);
+    toast("Día "+d+" completo ✓");
+  }
+
+  /* ---------- estadísticas ---------- */
+  function habitStreak(h){
+    const md = monthData();
+    if(!isCurrentMonth()) return 0;
+    let s=0;
+    for(let d=today.getDate(); d>=1; d--){
+      const v = md.marks[h+"-"+d];
+      if(v===1) s++;
+      else if(d===today.getDate() && !v) continue; // hoy aún sin marcar no rompe la racha
+      else break;
+    }
+    return s;
+  }
+  function habitDone(h){
+    const md = monthData(); const days = dim(viewY,viewM);
+    let c=0; for(let d=1;d<=days;d++) if(md.marks[h+"-"+d]===1) c++;
+    return c;
+  }
+  function updateStats(){
+    const md = monthData();
+    const days = dim(viewY,viewM);
+    const n = state.habits.length;
+    let done=0; Object.values(md.marks).forEach(v=>{ if(v===1) done++; });
+    const denomDays = isCurrentMonth() ? today.getDate() : days;
+    const denom = Math.max(n*denomDays, 1);
+    const pct = Math.min(100, Math.round(done/denom*100));
+    $("#pctLabel").textContent = pct+"%";
+    $("#pctMonth").textContent = MESES[viewM];
+    let todayDone=0;
+    if(isCurrentMonth()) for(let h=0;h<n;h++) if(md.marks[h+"-"+today.getDate()]===1) todayDone++;
+    $("#stToday").textContent = isCurrentMonth() ? (todayDone+"/"+n) : "—";
+    let best=0; for(let h=0;h<n;h++) best=Math.max(best,habitStreak(h));
+    $("#stStreak").textContent = best>0 ? best+" 🔥" : "0";
+    $("#stDone").textContent = done;
+  }
+
+  /* ---------- lista de hábitos ---------- */
+  function renderHabits(){
+    const box = $("#habitList");
+    box.innerHTML = "";
+    state.habits.forEach((hb,i)=>{
+      const row = document.createElement("div");
+      row.className = "hrow";
+      if(editMode){
+        const del = document.createElement("button");
+        del.className="del-btn"; del.setAttribute("aria-label","Eliminar "+hb.name); del.textContent="−";
+        del.addEventListener("click", ()=>{
+          state.habits.splice(i,1);
+          remapMarks(i);
+          scheduleSave(); renderAll();
+          toast("Hábito eliminado");
+        });
+        const inp = document.createElement("input");
+        inp.className="hinput"; inp.value=hb.name; inp.maxLength=34;
+        inp.addEventListener("input", ()=>{ hb.name = inp.value; scheduleSave(); });
+        row.append(del, inp);
+      }else{
+        const dot = document.createElement("i");
+        dot.className="dot"; dot.style.setProperty("--dc", hb.color);
+        const nm = document.createElement("div");
+        nm.className="hname"; nm.textContent = hb.name || "Sin nombre";
+        const meta = document.createElement("div");
+        meta.className="hmeta";
+        const st = habitStreak(i);
+        if(st>=2){ const f=document.createElement("span"); f.className="badge fire"; f.textContent="🔥 "+st; meta.appendChild(f); }
+        const c = document.createElement("span"); c.className="badge"; c.textContent = habitDone(i)+"✓"; meta.appendChild(c);
+        row.append(dot,nm,meta);
+      }
+      box.appendChild(row);
+    });
+    $("#addWrap").hidden = !editMode;
+    $("#addBtn").disabled = state.habits.length>=8;
+    $("#editBtn").textContent = editMode ? "Listo" : "Editar";
+  }
+  // al eliminar el hábito i, reindexar las marcas de todos los meses
+  function remapMarks(removed){
+    Object.values(state.months).forEach(m=>{
+      const next={};
+      Object.entries(m.marks).forEach(([k,v])=>{
+        const [h,d] = k.split("-").map(Number);
+        if(h===removed) return;
+        next[(h>removed? h-1:h)+"-"+d] = v;
+      });
+      m.marks = next;
+    });
+  }
+  $("#editBtn").addEventListener("click", ()=>{
+    editMode = !editMode;
+    if(!editMode){
+      for(let i=state.habits.length-1; i>=0; i--){
+        if(!state.habits[i].name.trim().length){ state.habits.splice(i,1); remapMarks(i); }
+      }
+      scheduleSave(); buildWheel(); updateStats();
+    }
+    renderHabits();
+  });
+  $("#addBtn").addEventListener("click", addHabit);
+  $("#newHabit").addEventListener("keydown", e=>{ if(e.key==="Enter") addHabit(); });
+  function addHabit(){
+    const inp = $("#newHabit");
+    const name = inp.value.trim();
+    if(!name || state.habits.length>=8) return;
+    const used = state.habits.map(h=>h.color);
+    const color = PALETTE.find(c=>!used.includes(c)) || PALETTE[state.habits.length%PALETTE.length];
+    state.habits.push({name,color});
+    inp.value="";
+    scheduleSave(); buildWheel(); updateStats(); renderHabits();
+  }
+
+  /* ---------- navegación de mes ---------- */
+  function setMonth(delta){
+    viewM += delta;
+    if(viewM<0){viewM=11;viewY--;} if(viewM>11){viewM=0;viewY++;}
+    renderAll(); vibrate(6);
+  }
+  $("#prevM").addEventListener("click", ()=>setMonth(-1));
+  $("#nextM").addEventListener("click", ()=>setMonth(1));
+
+  /* ---------- notas ---------- */
+  $("#notes").addEventListener("input", ()=>{ monthData().notes = $("#notes").value; scheduleSave(); });
+
+  /* ---------- tilt 3D ---------- */
+  const scene=$("#scene"), card=$("#card3d"), glare=$("#glare");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  scene.addEventListener("pointermove", (e)=>{
+    if(reduced || e.pointerType!=="mouse") return;
+    const r = scene.getBoundingClientRect();
+    const x = (e.clientX-r.left)/r.width - .5;
+    const y = (e.clientY-r.top)/r.height - .5;
+    card.classList.add("tilting");
+    card.style.transform = `rotateY(${(x*10).toFixed(2)}deg) rotateX(${(-y*10).toFixed(2)}deg)`;
+    glare.style.setProperty("--gx", ((x+.5)*100).toFixed(1)+"%");
+    glare.style.setProperty("--gy", ((y+.5)*100).toFixed(1)+"%");
+  });
+  scene.addEventListener("pointerleave", ()=>{
+    card.classList.remove("tilting");
+    card.style.transform = "";
+  });
+
+  /* ---------- toast ---------- */
+  let toastT=null;
+  function toast(msg){
+    const t=$("#toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"), 2200);
+  }
+
+  /* ---------- render maestro ---------- */
+  function renderAll(){
+    $("#monthLabel").textContent = MESES[viewM]+" "+viewY;
+    $("#notes").value = monthData().notes || "";
+    buildWheel();
+    updateStats();
+    renderHabits();
+  }
+
+  /* ---------- service worker (offline) ---------- */
+  if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
